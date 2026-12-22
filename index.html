@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plateau: find where players quit your game economy</title>
+    <meta name="description" content="Simulates thousands of players going through a game economy and shows where they get tired of waiting and quit." />
+    <meta property="og:title" content="Plateau: find where players quit your game economy" />
+    <meta property="og:description" content="Simulates thousands of players going through a game economy and shows where they get tired of waiting and quit." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://plateau-economy.vercel.app" />
+    <meta property="og:image" content="https://plateau-economy.vercel.app/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="628" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#ffd23f" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <strong class="brand">Plateau</strong>
+        <div id="examples" role="group" aria-label="Example economies"></div>
+        <div class="actions">
+          <button type="button" id="share">Copy link</button>
+          <button type="button" id="open-files">Import and export</button>
+        </div>
+      </div>
+      <div class="lead">
+        <h1 id="verdict" aria-live="polite">Sending 5,000 players through the economy</h1>
+        <div>
+          <p id="detail"></p>
+          <div class="fix">
+            <button type="button" id="smooth" class="primary" hidden>Smooth the walls</button>
+            <button type="button" id="reset" class="secondary" hidden>Back to the original</button>
+            <p id="compare"></p>
+            <p id="notice" role="status"></p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="player">
+        <button type="button" id="play">Play</button>
+        <output id="clock"></output>
+        <div class="track">
+          <input type="range" id="time" min="0" max="1" step="0.001" value="1" aria-label="Time since joining" />
+          <div id="marks" aria-hidden="true"></div>
+        </div>
+        <ul class="legend">
+          <li class="one">1 dot is 5 players</li>
+          <li class="playing">Still playing</li>
+          <li class="waiting">Quit waiting</li>
+          <li class="other">Left for other reasons</li>
+        </ul>
+      </div>
+      <div id="board" tabindex="0" role="region" aria-label="Crowd, waits and prices by place">
+        <canvas id="crowd" role="img" aria-label="Players still in the game above the ground and those who quit below it, by place. The same numbers are in the table below."></canvas>
+        <svg id="bands" role="group" aria-label="Longest wait and price of each stage"></svg>
+      </div>
+      <p id="hint" class="hint">Drag a price up or down to see the crowd react.</p>
+
+      <section class="table">
+        <h2>Place by place</h2>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Place</th>
+                <th scope="col">Got here</th>
+                <th scope="col">Quit waiting</th>
+                <th scope="col">Left for other reasons</th>
+                <th scope="col">Typical longest wait</th>
+                <th scope="col">Play time to get here</th>
+              </tr>
+            </thead>
+            <tbody id="numbers"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div id="editor"></div>
+
+      <section>
+        <h2>How to read this</h2>
+        <p>Every player earns, saves and buys at their own pace, comes back on their own schedule, and quits after too long without being able to buy anything. How patient they are is an assumption, so use the result to compare versions of an economy, not to predict exact retention.</p>
+      </section>
+    </main>
+
+    <dialog id="files" aria-labelledby="files-title">
+      <h2 id="files-title">Import and export</h2>
+      <p>Take the numbers to your game as a ModuleScript, or paste an economy here and load it.</p>
+      <textarea id="json" rows="14" spellcheck="false" aria-label="Economy as JSON"></textarea>
+      <p id="json-error" role="alert"></p>
+      <div class="buttons">
+        <button type="button" id="copy-luau" class="primary">Copy as Luau</button>
+        <button type="button" id="copy-json" class="secondary">Copy as JSON</button>
+        <button type="button" id="load-json" class="secondary">Load this JSON</button>
+        <button type="button" id="close-files" class="quiet">Close</button>
+      </div>
+    </dialog>
+    <div id="tooltip" role="tooltip" hidden></div>
+  </body>
+</html>
