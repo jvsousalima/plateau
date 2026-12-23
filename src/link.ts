@@ -1,4 +1,5 @@
 import { parseEconomy, type Economy } from './engine/economy.js';
+import { t } from './language.js';
 
 const PREFIX = '#e=';
 /** No real economy gets near this; a link that does is trying to fill up the memory. */
@@ -12,7 +13,7 @@ async function pipe(bytes: Uint8Array<ArrayBuffer>, through: CompressionStream |
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > MAX_BYTES) throw new Error('This link is too large.');
+    if (size > MAX_BYTES) throw new Error(t('This link is too large.', 'Este link é grande demais.'));
     chunks.push(value);
   }
   const whole = new Uint8Array(size);

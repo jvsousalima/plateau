@@ -1,5 +1,6 @@
 import '@fontsource-variable/gabarito';
 import './style.css';
+import { onLanguage } from './switch.js';
 import { analyze, type Report } from './engine/analyze.js';
 import { parseEconomy, type Economy } from './engine/economy.js';
 import { toLuau } from './engine/luau.js';
@@ -8,8 +9,9 @@ import { Bands } from './bands.js';
 import { Crowd } from './crowd.js';
 import { byId, el } from './dom.js';
 import { Editor } from './editor.js';
-import { EXAMPLES } from './examples.js';
+import { EXAMPLES, translated } from './examples.js';
 import { count, duration, percent } from './format.js';
+import { t } from './language.js';
 import { edge, layoutFor, type Layout } from './layout.js';
 import { fromHash, toHash } from './link.js';
 import { Pool } from './pool.js';
@@ -17,12 +19,12 @@ import { Pool } from './pool.js';
 const PLAY_SECONDS = 13;
 /** Most of the action is in the first hours, so the timeline gives them more room. */
 const TIME_CURVE = 3;
-const TIME_MARKS: [number, string][] = [
-  [3600, '1 hour'], [6 * 3600, '6 hours'], [86400, '1 day'], [3 * 86400, '3 days'],
-  [7 * 86400, '1 week'], [14 * 86400, '2 weeks'], [30 * 86400, '1 month'], [60 * 86400, '2 months'],
+const TIME_MARKS: [number, string, string][] = [
+  [3600, '1 hour', '1 h'], [6 * 3600, '6 hours', '6 h'], [86400, '1 day', '1 dia'], [3 * 86400, '3 days', '3 dias'],
+  [7 * 86400, '1 week', '7 dias'], [14 * 86400, '2 weeks', '14 dias'], [30 * 86400, '1 month', '1 mês'], [60 * 86400, '2 months', '2 meses'],
 ];
 
-let economy: Economy = structuredClone(EXAMPLES[0]!);
+let economy: Economy = translated(EXAMPLES[0]!);
 /** What "back to the original" returns to, and what changes are compared with. */
 let original: Economy = structuredClone(economy);
 let originalReport: Report | null = null;
@@ -45,7 +47,7 @@ const bands = new Bands(document.querySelector<SVGSVGElement>('#bands')!, byId('
   changed(false);
 });
 const editor = new Editor(byId('editor'), () => changed(false));
-const pool = new Pool(showResult, () => say('The simulation stopped. Reload the page to try again.'));
+const pool = new Pool(showResult, () => say(t('The simulation stopped. Reload the page to try again.', 'A simulação parou. Recarregue a página para tentar de novo.')));
 
 const seconds = () => economy.days * 86400 * moment ** TIME_CURVE;
 const names = (source: Economy) => [source.start, ...source.stages.map((stage) => stage.name)];
@@ -97,7 +99,7 @@ function render(simulated: Economy = economy): void {
   renderTable(report);
   renderTime();
   document.querySelectorAll<HTMLButtonElement>('#examples button').forEach((button, index) => {
-    button.setAttribute('aria-pressed', String(EXAMPLES[index]!.name === economy.name));
+    button.setAttribute('aria-pressed', String(translated(EXAMPLES[index]!).name === economy.name));
   });
 }
 
@@ -105,18 +107,29 @@ function renderVerdict(simulated: Economy, { wall, places, finished, quitWaiting
   const last = places.at(-1)!.name;
   const done = percent(finished / players);
   if (wall === null) {
-    byId('verdict').textContent = `No wall: ${done} of players make it to ${last}.`;
+    byId('verdict').textContent = t(`No wall: ${done} of players make it to ${last}.`, `Sem barreira: ${done} dos jogadores chegam a ${last}.`);
     const worst = places.slice(0, -1).reduce((a, b) => (b.quitRate > a.quitRate ? b : a));
     const onTheWay = players - finished - quitWaiting - quitOther;
     byId('detail').textContent =
-      `The hardest place is ${worst.name}, where ${percent(worst.quitRate)} quit waiting.` +
-      (onTheWay ? ` After ${simulated.days} days, ${percent(onTheWay / players)} are still on their way.` : '');
+      t(
+        `The hardest place is ${worst.name}, where ${percent(worst.quitRate)} quit waiting.`,
+        `O lugar mais difícil é ${worst.name}, onde ${percent(worst.quitRate)} desistem de esperar.`,
+      ) +
+      (onTheWay
+        ? t(` After ${simulated.days} days, ${percent(onTheWay / players)} are still on their way.`, ` Depois de ${simulated.days} dias, ${percent(onTheWay / players)} ainda estão no caminho.`)
+        : '');
   } else {
     const place = places[wall]!;
     byId('verdict').textContent =
-      `${percent(place.quitRate)} of the players who reach ${place.name} quit waiting for ${places[wall + 1]!.name}.`;
+      t(
+        `${percent(place.quitRate)} of the players who reach ${place.name} quit waiting for ${places[wall + 1]!.name}.`,
+        `${percent(place.quitRate)} de quem chega em ${place.name} desiste de esperar por ${places[wall + 1]!.name}.`,
+      );
     byId('detail').textContent =
-      `That is ${count(place.quitWaiting)} of ${count(players)} simulated players, the biggest loss in this economy. Only ${done} make it to ${last}.`;
+      t(
+        `That is ${count(place.quitWaiting)} of ${count(players)} simulated players, the biggest loss in this economy. Only ${done} make it to ${last}.`,
+        `São ${count(place.quitWaiting)} de ${count(players)} jogadores simulados, a maior perda desta economia. Só ${done} chegam a ${last}.`,
+      );
   }
 
   const edited = isEdited();
@@ -125,10 +138,10 @@ function renderVerdict(simulated: Economy, { wall, places, finished, quitWaiting
   byId('reset').hidden = !edited;
   const before = originalReport ? originalReport.finished / originalReport.players : null;
   byId('compare').textContent =
-    edited && before !== null ? `It was ${percent(before)} before your changes.` : '';
+    edited && before !== null ? t(`It was ${percent(before)} before your changes.`, `Eram ${percent(before)} antes das suas mudanças.`) : '';
   byId('hint').textContent =
-    'Drag a price up or down to see the crowd react.' +
-    (bands.showsOriginal ? ' The dashed line shows the original prices.' : '');
+    t('Drag a price up or down to see the crowd react.', 'Arraste um preço para cima ou para baixo e veja a multidão reagir.') +
+    (bands.showsOriginal ? t(' The dashed line shows the original prices.', ' A linha tracejada mostra os preços originais.') : '');
 }
 
 function renderTable({ places }: Report): void {
@@ -150,14 +163,14 @@ function renderTable({ places }: Report): void {
 function renderTime(): void {
   time.value = String(moment);
   const now = seconds();
-  const label = now < 86400 ? duration(now) : `Day ${Math.min(economy.days, Math.floor(now / 86400) + 1)}`;
+  const label = now < 86400 ? duration(now) : `${t('Day', 'Dia')} ${Math.min(economy.days, Math.floor(now / 86400) + 1)}`;
   byId('clock').textContent = label;
   time.setAttribute('aria-valuetext', label);
-  play.textContent = playing ? 'Pause' : 'Play';
+  play.textContent = playing ? t('Pause', 'Pausar') : t('Play', 'Iniciar');
   byId('marks').replaceChildren(
-    ...TIME_MARKS.filter(([at]) => at <= economy.days * 86400).map(([at, text]) => {
+    ...TIME_MARKS.filter(([at]) => at <= economy.days * 86400).map(([at, ...text]) => {
       const share = (at / (economy.days * 86400)) ** (1 / TIME_CURVE);
-      return el('span', { style: `--at: ${share}` }, text);
+      return el('span', { style: `--at: ${share}` }, t(...text));
     }),
   );
 }
@@ -203,7 +216,7 @@ byId<HTMLButtonElement>('smooth').addEventListener('click', async (event) => {
   const button = event.currentTarget as HTMLButtonElement;
   const asked = JSON.stringify(economy);
   button.disabled = true;
-  button.textContent = 'Trying prices';
+  button.textContent = t('Trying prices', 'Testando preços');
   try {
     const { stages } = await pool.smooth(economy);
     // If something changed meanwhile, the answer is about another economy.
@@ -211,43 +224,51 @@ byId<HTMLButtonElement>('smooth').addEventListener('click', async (event) => {
     const cut = stages.some((stage, i) => stage.price !== economy.stages[i]!.price);
     economy.stages = stages;
     changed(true);
-    if (!cut) say('Stage prices alone do not fix this. Try stronger or cheaper upgrades.');
+    if (!cut) say(t('Stage prices alone do not fix this. Try stronger or cheaper upgrades.', 'Só os preços das fases não resolvem. Tente melhorias mais fortes ou mais baratas.'));
   } catch {
-    say('Could not find new prices. Reload the page to try again.');
+    say(t('Could not find new prices. Reload the page to try again.', 'Não deu para achar novos preços. Recarregue a página para tentar de novo.'));
   } finally {
     button.disabled = false;
-    button.textContent = 'Smooth the walls';
+    button.textContent = t(button.dataset.en!, button.dataset.pt!);
   }
 });
 
 byId('reset').addEventListener('click', () => load(original));
 
-EXAMPLES.forEach((example) =>
-  byId('examples').append(
-    el('button', {
-      type: 'button',
-      click: () => {
-        history.replaceState(null, '', location.pathname);
-        load(example);
-      },
-    }, example.name),
-  ),
-);
+function renderExamples(): void {
+  byId('examples').replaceChildren(
+    ...EXAMPLES.map(translated).map((example) =>
+      el('button', {
+        type: 'button',
+        click: () => {
+          history.replaceState(null, '', location.pathname + location.search);
+          load(example);
+        },
+      }, example.name),
+    ),
+  );
+}
+renderExamples();
+onLanguage(() => {
+  renderExamples();
+  economy = translated(economy);
+  original = translated(original);
+  changed(true);
+});
 
 async function copy(text: string, button: HTMLButtonElement): Promise<void> {
-  const label = button.textContent;
   try {
     await navigator.clipboard.writeText(text);
-    button.textContent = 'Copied';
+    button.textContent = t('Copied', 'Copiado');
   } catch {
-    button.textContent = 'Copy blocked';
+    button.textContent = t('Copy blocked', 'Cópia bloqueada');
   }
-  setTimeout(() => (button.textContent = label), 1600);
+  setTimeout(() => (button.textContent = t(button.dataset.en!, button.dataset.pt!)), 1600);
 }
 
 byId<HTMLButtonElement>('share').addEventListener('click', async (event) => {
   const button = event.currentTarget as HTMLButtonElement;
-  history.replaceState(null, '', location.pathname + (await toHash(economy)));
+  history.replaceState(null, '', location.pathname + location.search + (await toHash(economy)));
   await copy(location.href, button);
 });
 
@@ -267,7 +288,7 @@ byId('load-json').addEventListener('click', () => {
     files.close();
   } catch (error) {
     byId('json-error').textContent =
-      error instanceof SyntaxError ? 'This is not valid JSON.' : (error as Error).message;
+      error instanceof SyntaxError ? t('This is not valid JSON.', 'Isto não é um JSON válido.') : (error as Error).message;
   }
 });
 
@@ -276,10 +297,10 @@ void document.fonts.load("600 14px 'Gabarito Variable'").then(() => render());
 
 async function start(): Promise<void> {
   try {
-    load((await fromHash(location.hash)) ?? EXAMPLES[0]!);
+    load((await fromHash(location.hash)) ?? translated(EXAMPLES[0]!));
   } catch {
-    load(EXAMPLES[0]!);
-    say('This link is damaged, so here is an example instead.');
+    load(translated(EXAMPLES[0]!));
+    say(t('This link is damaged, so here is an example instead.', 'Este link está com defeito, então aqui vai um exemplo.'));
   }
 }
 addEventListener('hashchange', () => void start());

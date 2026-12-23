@@ -1,3 +1,5 @@
+import { local, t } from '../language.js';
+
 /** What a purchase does to income: adds coins per second, or multiplies everything. */
 export interface Effect {
   add?: number;
@@ -63,87 +65,87 @@ function fail(message: string): never {
 }
 
 function object(value: unknown, where: string): Fields {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) fail(`${where} is missing.`);
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) fail(t(`${where} is missing.`, `${where}: está faltando.`));
   return value as Fields;
 }
 
 function text(value: unknown, where: string): string {
-  if (typeof value !== 'string' || !value.trim()) fail(`${where} needs a name.`);
+  if (typeof value !== 'string' || !value.trim()) fail(t(`${where} needs a name.`, `${where}: falta o nome.`));
   return value.trim().slice(0, 40);
 }
 
 function number(value: unknown, where: string, min: number, max: number): number {
   if (typeof value !== 'number' || !(value >= min && value <= max)) {
-    fail(`${where} must be a number from ${min} to ${max}.`);
+    fail(t(`${where} must be a number from ${min} to ${max}.`, `${where}: precisa ser um número de ${local(String(min))} a ${max}.`));
   }
   return value;
 }
 
 function list(value: unknown, where: string, min: number, max: number): unknown[] {
   if (!Array.isArray(value) || value.length < min || value.length > max) {
-    fail(`${where}: expected ${min} to ${max} items.`);
+    fail(t(`${where}: expected ${min} to ${max} items.`, `${where}: precisa ter de ${min} a ${max} itens.`));
   }
   return value;
 }
 
 function effect(fields: Fields, where: string): Effect {
   return {
-    ...(fields.add !== undefined && { add: number(fields.add, `${where}: income added`, 0, 1e30) }),
+    ...(fields.add !== undefined && { add: number(fields.add, `${where}: ${t('income added', 'renda somada')}`, 0, 1e30) }),
     ...(fields.multiply !== undefined && {
-      multiply: number(fields.multiply, `${where}: income multiplier`, 1, 1000),
+      multiply: number(fields.multiply, `${where}: ${t('income multiplier', 'multiplicador de renda')}`, 1, 1000),
     }),
   };
 }
 
 /** Checks data that came from a link or a file, and keeps only the known fields. */
 export function parseEconomy(value: unknown): Economy {
-  const fields = object(value, 'The economy');
-  const offline = object(fields.offline, 'Offline income');
-  const stages = list(fields.stages, 'Stages', 1, LIMITS.stages).map((item): Stage => {
-    const stage = object(item, 'A stage');
-    const name = text(stage.name, 'A stage');
+  const fields = object(value, t('The economy', 'Economia'));
+  const offline = object(fields.offline, t('Offline income', 'Renda offline'));
+  const stages = list(fields.stages, t('Stages', 'Fases'), 1, LIMITS.stages).map((item): Stage => {
+    const stage = object(item, t('A stage', 'Fase'));
+    const name = text(stage.name, t('A stage', 'Fase'));
     return {
       name,
-      price: number(stage.price, `${name}: price`, 1, 1e30),
+      price: number(stage.price, `${name}: ${t('price', 'preço')}`, 1, 1e30),
       ...effect(stage, name),
       ...(stage.reset === true && { reset: true }),
     };
   });
-  const players = list(fields.players, 'Player types', 1, LIMITS.players).map((item): PlayerType => {
-    const type = object(item, 'A player type');
-    const name = text(type.name, 'A player type');
+  const players = list(fields.players, t('Player types', 'Tipos de jogador'), 1, LIMITS.players).map((item): PlayerType => {
+    const type = object(item, t('A player type', 'Tipo de jogador'));
+    const name = text(type.name, t('A player type', 'Tipo de jogador'));
     return {
       name,
-      share: number(type.share, `${name}: share`, 0, 1000),
-      sessionMinutes: number(type.sessionMinutes, `${name}: session length`, 1, 600),
-      sessionsPerDay: number(type.sessionsPerDay, `${name}: sessions per day`, 0.05, 24),
-      patienceMinutes: number(type.patienceMinutes, `${name}: patience`, 0.5, 10000),
-      planning: number(type.planning, `${name}: planning`, 0, 1),
-      leaves: number(type.leaves, `${name}: chance of leaving`, 0, 1),
+      share: number(type.share, `${name}: ${t('share', 'parte da multidão')}`, 0, 1000),
+      sessionMinutes: number(type.sessionMinutes, `${name}: ${t('session length', 'duração da sessão')}`, 1, 600),
+      sessionsPerDay: number(type.sessionsPerDay, `${name}: ${t('sessions per day', 'sessões por dia')}`, 0.05, 24),
+      patienceMinutes: number(type.patienceMinutes, `${name}: ${t('patience', 'paciência')}`, 0.5, 10000),
+      planning: number(type.planning, `${name}: ${t('planning', 'planejamento')}`, 0, 1),
+      leaves: number(type.leaves, `${name}: ${t('chance of leaving', 'chance de sair')}`, 0, 1),
     };
   });
-  if (!players.some((type) => type.share > 0)) fail('At least one player type needs a share above 0.');
+  if (!players.some((type) => type.share > 0)) fail(t('At least one player type needs a share above 0.', 'Pelo menos um tipo de jogador precisa de uma parte acima de 0.'));
 
   return {
-    name: text(fields.name, 'The economy'),
-    currency: text(fields.currency, 'The currency'),
-    start: text(fields.start, 'The starting place'),
-    income: number(fields.income, 'Starting income', 0.001, 1e30),
+    name: text(fields.name, t('The economy', 'Economia')),
+    currency: text(fields.currency, t('The currency', 'Moeda')),
+    start: text(fields.start, t('The starting place', 'Lugar inicial')),
+    income: number(fields.income, t('Starting income', 'Renda inicial'), 0.001, 1e30),
     offline: {
-      efficiency: number(offline.efficiency, 'Offline efficiency', 0, 1),
-      maxHours: number(offline.maxHours, 'Offline hours', 0, 720),
+      efficiency: number(offline.efficiency, t('Offline efficiency', 'Eficiência offline'), 0, 1),
+      maxHours: number(offline.maxHours, t('Offline hours', 'Horas offline'), 0, 720),
     },
-    days: number(fields.days, 'Days', 1, LIMITS.days),
+    days: number(fields.days, t('Days', 'Dias'), 1, LIMITS.days),
     stages,
-    upgrades: list(fields.upgrades, 'Upgrades', 0, LIMITS.upgrades).map((item): Upgrade => {
-      const upgrade = object(item, 'An upgrade');
-      const name = text(upgrade.name, 'An upgrade');
+    upgrades: list(fields.upgrades, t('Upgrades', 'Melhorias'), 0, LIMITS.upgrades).map((item): Upgrade => {
+      const upgrade = object(item, t('An upgrade', 'Melhoria'));
+      const name = text(upgrade.name, t('An upgrade', 'Melhoria'));
       return {
         name,
-        price: number(upgrade.price, `${name}: first price`, 1, 1e30),
-        growth: number(upgrade.growth, `${name}: price growth`, 1, 100),
-        max: Math.floor(number(upgrade.max, `${name}: levels`, 1, LIMITS.levels)),
-        from: Math.floor(number(upgrade.from, `${name}: available from`, 0, stages.length)),
+        price: number(upgrade.price, `${name}: ${t('first price', 'primeiro preço')}`, 1, 1e30),
+        growth: number(upgrade.growth, `${name}: ${t('price growth', 'crescimento do preço')}`, 1, 100),
+        max: Math.floor(number(upgrade.max, `${name}: ${t('levels', 'níveis')}`, 1, LIMITS.levels)),
+        from: Math.floor(number(upgrade.from, `${name}: ${t('available from', 'à venda a partir de')}`, 0, stages.length)),
         ...effect(upgrade, name),
       };
     }),

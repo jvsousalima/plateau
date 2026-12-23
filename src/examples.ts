@@ -1,4 +1,5 @@
 import type { Economy, PlayerType } from './engine/economy.js';
+import { t } from './language.js';
 
 /** Starting assumptions, meant to be replaced with the numbers of a real game. */
 const PLAYERS: PlayerType[] = [
@@ -79,3 +80,31 @@ const rebirthRace: Economy = {
 };
 
 export const EXAMPLES: Economy[] = [petIslands, pizzaTycoon, rebirthRace];
+
+/** The names of the examples in Portuguese. The ones that are missing are the same in both. */
+const NAMES: [string, string][] = [
+  ['Pet islands', 'Ilhas dos pets'], ['Coins', 'Moedas'], ['Meadow', 'Campina'], ['Forest', 'Floresta'], ['Beach', 'Praia'],
+  ['Desert', 'Deserto'], ['Volcano', 'Vulcão'], ['Candyland', 'Terra dos doces'], ['Moon', 'Lua'], ['Galaxy', 'Galáxia'],
+  ['Coin value', 'Valor da moeda'], ['Common pet', 'Pet comum'], ['Rare pet', 'Pet raro'], ['Epic pet', 'Pet épico'],
+  ['Legendary pet', 'Pet lendário'], ['Pizza tycoon', 'Tycoon de pizza'], ['Cash', 'Dinheiro'], ['Empty lot', 'Terreno vazio'],
+  ['Counter', 'Balcão'], ['Oven', 'Forno'], ['Tables', 'Mesas'], ['Second oven', 'Segundo forno'], ['Delivery', 'Entrega'],
+  ['Second floor', 'Segundo andar'], ['Franchise', 'Franquia'], ['Rebirth race', 'Corrida de rebirths'], ['Speed', 'Velocidade'],
+  ['First run', 'Primeira corrida'], ['Shoes', 'Tênis'], ['Treadmill', 'Esteira'], ['Trail', 'Rastro'], ['Dedicated', 'Dedicado'],
+];
+
+/** A copy with the names of the examples in the language in use. Names that somebody typed stay as they are. */
+export function translated(economy: Economy): Economy {
+  const names = new Map(NAMES.map(([en, pt]) => t([pt, en], [en, pt])));
+  const name = (text: string): string => names.get(text) ?? text;
+  const rename = <T extends { name: string }>(list: T[]): T[] => list.map((one) => ({ ...one, name: name(one.name) }));
+  return {
+    ...economy,
+    name: name(economy.name),
+    currency: name(economy.currency),
+    start: name(economy.start),
+    offline: { ...economy.offline },
+    stages: rename(economy.stages),
+    upgrades: rename(economy.upgrades),
+    players: rename(economy.players),
+  };
+}

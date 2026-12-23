@@ -2,7 +2,7 @@
 
 Finds where players get stuck in a game economy and quit, **before the game is live**. It sends 5,000 simulated players through your prices, upgrades and rebirths, and shows where the crowd piles up.
 
-**Live:** https://plateau-economy.vercel.app
+**Live:** https://plateau-economy.vercel.app, in English and in [Brazilian Portuguese](https://plateau-economy.vercel.app/?lang=pt)
 
 ![A crowd of dots moving through the places of a game. Many quit in Tundra, in front of a wall](docs/preview.jpg)
 

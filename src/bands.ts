@@ -3,6 +3,7 @@ import type { Economy } from './engine/economy.js';
 import { roundPrice } from './engine/smooth.js';
 import { el, svg } from './dom.js';
 import { count, duration, percent, shortNumber } from './format.js';
+import { t } from './language.js';
 import { center, edge, type Layout } from './layout.js';
 
 const WAIT = { top: 34, height: 128 };
@@ -87,7 +88,7 @@ export class Bands {
       WAIT.top + WAIT.height *
         (1 - (Math.log(Math.max(SHORTEST, seconds)) - Math.log(SHORTEST)) / (top - Math.log(SHORTEST)));
 
-    parts.push(svg('text', { x: 0, y: 14, class: 'band-title' }, 'Longest wait between purchases'));
+    parts.push(svg('text', { x: 0, y: 14, class: 'band-title' }, t('Longest wait between purchases', 'Maior espera entre compras')));
     for (const tick of WAIT_TICKS.filter((value) => value <= slowest * 1.3)) {
       const y = waitY(tick);
       parts.push(
@@ -106,7 +107,7 @@ export class Bands {
       );
     });
 
-    parts.push(svg('text', { x: 0, y: PRICE.top - 22, class: 'band-title' }, `Price to unlock, in ${economy.currency}`));
+    parts.push(svg('text', { x: 0, y: PRICE.top - 22, class: 'band-title' }, `${t('Price to unlock, in', 'Preço para desbloquear, em')} ${economy.currency}`));
     const [low, high] = this.range;
     const step = Math.max(1, Math.ceil((high - low) / 4));
     for (let power = Math.ceil(low); power <= high; power += step) {
@@ -148,7 +149,7 @@ export class Bands {
         'g',
         {
           class: `handle${this.dragging === index ? ' dragging' : ''}`, tabindex: 0, role: 'slider',
-          'aria-orientation': 'vertical', 'aria-label': `Price of ${stage.name}`,
+          'aria-orientation': 'vertical', 'aria-label': `${t('Price of', 'Preço de')} ${stage.name}`,
           'aria-valuenow': stage.price, 'aria-valuemin': 1, 'aria-valuemax': 1e30,
           'aria-valuetext': `${shortNumber(stage.price)} ${economy.currency}`,
           pointerdown: (event: PointerEvent) => {
@@ -186,16 +187,16 @@ export class Bands {
     const line = (value: string, label: string) => el('div', {}, el('b', {}, value), ` ${label}`);
     this.tooltip.replaceChildren(
       el('strong', {}, place.name),
-      line(count(place.arrived), 'got here'),
+      line(count(place.arrived), t('got here', 'chegaram')),
       ...(isLast ? [] : [
-        line(count(place.quitWaiting), `quit waiting (${percent(place.quitRate)})`),
-        line(count(place.quitOther), 'left for other reasons'),
+        line(count(place.quitWaiting), `${t('quit waiting', 'desistiram de esperar')} (${percent(place.quitRate)})`),
+        line(count(place.quitOther), t('left for other reasons', 'saíram por outros motivos')),
       ]),
       ...(place.wait && !isLast ? [
-        line(duration(place.wait[1]), 'typical longest wait'),
-        el('div', {}, `8 in 10 waited ${duration(place.wait[0])} to ${duration(place.wait[2])}`),
+        line(duration(place.wait[1]), t('typical longest wait', 'de maior espera típica')),
+        el('div', {}, t(`8 in 10 waited ${duration(place.wait[0])} to ${duration(place.wait[2])}`, `8 em cada 10 esperaram de ${duration(place.wait[0])} a ${duration(place.wait[2])}`)),
       ] : []),
-      ...(place.played ? [line(duration(place.played), 'of play to get here')] : []),
+      ...(place.played ? [line(duration(place.played), t('of play to get here', 'de jogo até aqui'))] : []),
     );
     this.tooltip.hidden = false;
     const { width, height } = this.tooltip.getBoundingClientRect();

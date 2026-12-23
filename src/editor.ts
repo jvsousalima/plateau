@@ -1,9 +1,11 @@
 import { LIMITS, type Economy } from './engine/economy.js';
 import { el } from './dom.js';
 import { parseNumber, shortNumber } from './format.js';
+import { local, t } from './language.js';
 
 interface Field {
-  label: string;
+  /** In English and in Portuguese. */
+  label: [string, string];
   key: string;
   kind?: 'text' | 'check' | 'percent' | 'place';
   /** Optional numbers may be left blank. */
@@ -18,31 +20,31 @@ type Row = Record<string, unknown>;
 const MAX = 1e30;
 
 const STAGE_FIELDS: Field[] = [
-  { label: 'Stage', key: 'name', kind: 'text' },
-  { label: 'Price', key: 'price', min: 1, max: MAX },
-  { label: 'Income added per second', key: 'add', optional: true, min: 0, max: MAX },
-  { label: 'Income multiplied by', key: 'multiply', optional: true, min: 1, max: 1000 },
-  { label: 'Resets upgrades', key: 'reset', kind: 'check' },
+  { label: ['Stage', 'Fase'], key: 'name', kind: 'text' },
+  { label: ['Price', 'Preço'], key: 'price', min: 1, max: MAX },
+  { label: ['Income added per second', 'Renda somada por segundo'], key: 'add', optional: true, min: 0, max: MAX },
+  { label: ['Income multiplied by', 'Renda multiplicada por'], key: 'multiply', optional: true, min: 1, max: 1000 },
+  { label: ['Resets upgrades', 'Zera as melhorias'], key: 'reset', kind: 'check' },
 ];
 
 const UPGRADE_FIELDS: Field[] = [
-  { label: 'Upgrade', key: 'name', kind: 'text' },
-  { label: 'First price', key: 'price', min: 1, max: MAX },
-  { label: 'Price grows by', key: 'growth', min: 1, max: 100 },
-  { label: 'Levels', key: 'max', min: 1, max: LIMITS.levels, whole: true },
-  { label: 'Income added per level', key: 'add', optional: true, min: 0, max: MAX },
-  { label: 'Income multiplied per level', key: 'multiply', optional: true, min: 1, max: 1000 },
-  { label: 'On sale from', key: 'from', kind: 'place' },
+  { label: ['Upgrade', 'Melhoria'], key: 'name', kind: 'text' },
+  { label: ['First price', 'Primeiro preço'], key: 'price', min: 1, max: MAX },
+  { label: ['Price grows by', 'Preço cresce'], key: 'growth', min: 1, max: 100 },
+  { label: ['Levels', 'Níveis'], key: 'max', min: 1, max: LIMITS.levels, whole: true },
+  { label: ['Income added per level', 'Renda somada por nível'], key: 'add', optional: true, min: 0, max: MAX },
+  { label: ['Income multiplied per level', 'Renda multiplicada por nível'], key: 'multiply', optional: true, min: 1, max: 1000 },
+  { label: ['On sale from', 'À venda a partir de'], key: 'from', kind: 'place' },
 ];
 
 const PLAYER_FIELDS: Field[] = [
-  { label: 'Type', key: 'name', kind: 'text' },
-  { label: 'Share of the crowd', key: 'share', min: 0, max: 1000 },
-  { label: 'Session, in minutes', key: 'sessionMinutes', min: 1, max: 600 },
-  { label: 'Sessions per day', key: 'sessionsPerDay', min: 0.05, max: 24 },
-  { label: 'Patience, in minutes', key: 'patienceMinutes', min: 0.5, max: 10000 },
-  { label: 'Plans purchases', key: 'planning', kind: 'percent' },
-  { label: 'Leaves after a session', key: 'leaves', kind: 'percent' },
+  { label: ['Type', 'Tipo'], key: 'name', kind: 'text' },
+  { label: ['Share of the crowd', 'Parte da multidão'], key: 'share', min: 0, max: 1000 },
+  { label: ['Session, in minutes', 'Sessão, em minutos'], key: 'sessionMinutes', min: 1, max: 600 },
+  { label: ['Sessions per day', 'Sessões por dia'], key: 'sessionsPerDay', min: 0.05, max: 24 },
+  { label: ['Patience, in minutes', 'Paciência, em minutos'], key: 'patienceMinutes', min: 0.5, max: 10000 },
+  { label: ['Plans purchases', 'Planeja as compras'], key: 'planning', kind: 'percent' },
+  { label: ['Leaves after a session', 'Sai depois de uma sessão'], key: 'leaves', kind: 'percent' },
 ];
 
 /** The tables with every number of the economy. */
@@ -62,17 +64,20 @@ export class Editor {
     const upgrades = economy.upgrades as unknown as Row[];
     const players = economy.players as unknown as Row[];
     this.host.replaceChildren(
-      this.section(economy, 'Stages', 'The main path, in order. Each one can raise income, and a rebirth also takes every upgrade back to zero.',
-        STAGE_FIELDS, stages, 1, LIMITS.stages, 'Add stage', () => {
+      this.section(economy, t('Stages', 'Fases'),
+        t('The main path, in order. Each one can raise income, and a rebirth also takes every upgrade back to zero.', 'O caminho principal, em ordem. Cada uma pode aumentar a renda, e um rebirth também zera todas as melhorias.'),
+        STAGE_FIELDS, stages, 1, LIMITS.stages, t('Add stage', 'Adicionar fase'), () => {
           const last = economy.stages.at(-1)!;
-          return { ...last, name: `Stage ${stages.length + 1}`, price: Math.min(MAX, last.price * 3) };
+          return { ...last, name: `${t('Stage', 'Fase')} ${stages.length + 1}`, price: Math.min(MAX, last.price * 3) };
         }),
-      this.section(economy, 'Upgrades', 'Bought level by level. A growth of 1.12 makes each level 12% more expensive than the last.',
-        UPGRADE_FIELDS, upgrades, 0, LIMITS.upgrades, 'Add upgrade', () => ({
-          name: `Upgrade ${upgrades.length + 1}`, price: 100, growth: 1.12, max: 50, from: 0, add: 1,
+      this.section(economy, t('Upgrades', 'Melhorias'),
+        t('Bought level by level. A growth of 1.12 makes each level 12% more expensive than the last.', 'Compradas nível a nível. Um crescimento de 1,12 deixa cada nível 12% mais caro que o anterior.'),
+        UPGRADE_FIELDS, upgrades, 0, LIMITS.upgrades, t('Add upgrade', 'Adicionar melhoria'), () => ({
+          name: `${t('Upgrade', 'Melhoria')} ${upgrades.length + 1}`, price: 100, growth: 1.12, max: 50, from: 0, add: 1,
         })),
-      this.section(economy, 'Players', 'Who is in the crowd. These are assumptions: replace them with what your analytics say.',
-        PLAYER_FIELDS, players, 1, LIMITS.players, 'Add type', () => ({ ...players.at(-1)!, name: `Type ${players.length + 1}` })),
+      this.section(economy, t('Players', 'Jogadores'),
+        t('Who is in the crowd. These are assumptions: replace them with what your analytics say.', 'Quem está na multidão. São suposições: troque pelo que as suas métricas dizem.'),
+        PLAYER_FIELDS, players, 1, LIMITS.players, t('Add type', 'Adicionar tipo'), () => ({ ...players.at(-1)!, name: `${t('Type', 'Tipo')} ${players.length + 1}` })),
       this.rules(economy),
     );
   }
@@ -92,14 +97,14 @@ export class Editor {
       el('p', {}, help),
       el('div', { class: 'scroll' },
         el('table', {},
-          el('thead', {}, el('tr', {}, ...fields.map(({ label }) => el('th', { scope: 'col' }, label)), el('td', {}))),
+          el('thead', {}, el('tr', {}, ...fields.map(({ label }) => el('th', { scope: 'col' }, t(...label))), el('td', {}))),
           el('tbody', {}, ...rows.map((row, index) =>
             el('tr', {},
-              ...fields.map((field) => el('td', {}, this.input(economy, field, row, `${field.label}, ${String(row.name)}`))),
+              ...fields.map((field) => el('td', {}, this.input(economy, field, row, `${t(...field.label)}, ${String(row.name)}`))),
               el('td', {}, el('button', {
-                type: 'button', class: 'quiet', 'aria-label': `Remove ${String(row.name)}`, disabled: rows.length <= min,
+                type: 'button', class: 'quiet', 'aria-label': `${t('Remove', 'Remover')} ${String(row.name)}`, disabled: rows.length <= min,
                 click: () => changeRows(() => rows.splice(index, 1)),
-              }, 'Remove')),
+              }, t('Remove', 'Remover'))),
             ))),
         ),
       ),
@@ -113,18 +118,18 @@ export class Editor {
   private rules(economy: Economy): HTMLElement {
     const general = economy as unknown as Row;
     const offline = economy.offline as unknown as Row;
-    const field = (label: string, row: Row, options: Omit<Field, 'label'>) =>
-      el('label', { class: 'rule' }, el('span', {}, label), this.input(economy, { label, ...options }, row, label));
+    const field = (label: [string, string], row: Row, options: Omit<Field, 'label'>) =>
+      el('label', { class: 'rule' }, el('span', {}, t(...label)), this.input(economy, { label, ...options }, row, t(...label)));
     return el('section', {},
-      el('h2', {}, 'Rules'),
+      el('h2', {}, t('Rules', 'Regras')),
       el('div', { class: 'rules' },
-        field('Economy', general, { key: 'name', kind: 'text' }),
-        field('Currency', general, { key: 'currency', kind: 'text' }),
-        field('Starting place', general, { key: 'start', kind: 'text' }),
-        field('Starting income per second', general, { key: 'income', min: 0.001, max: MAX }),
-        field('Offline income', offline, { key: 'efficiency', kind: 'percent' }),
-        field('Offline hours that count', offline, { key: 'maxHours', min: 0, max: 720 }),
-        field('Days to simulate', general, { key: 'days', min: 1, max: LIMITS.days }),
+        field(['Economy', 'Economia'], general, { key: 'name', kind: 'text' }),
+        field(['Currency', 'Moeda'], general, { key: 'currency', kind: 'text' }),
+        field(['Starting place', 'Lugar inicial'], general, { key: 'start', kind: 'text' }),
+        field(['Starting income per second', 'Renda inicial por segundo'], general, { key: 'income', min: 0.001, max: MAX }),
+        field(['Offline income', 'Renda offline'], offline, { key: 'efficiency', kind: 'percent' }),
+        field(['Offline hours that count', 'Horas offline que contam'], offline, { key: 'maxHours', min: 0, max: 720 }),
+        field(['Days to simulate', 'Dias para simular'], general, { key: 'days', min: 1, max: LIMITS.days }),
       ),
     );
   }
@@ -153,9 +158,9 @@ export class Editor {
       const value = row[field.key];
       if (value === undefined) return '';
       if (field.kind === 'text') return String(value);
-      if (field.kind === 'percent') return `${Number((Number(value) * 100).toFixed(1))}%`;
+      if (field.kind === 'percent') return `${local(String(Number((Number(value) * 100).toFixed(1))))}%`;
       // Never shows a rounded number, because leaving the field would save it.
-      return parseNumber(shortNumber(Number(value))) === value ? shortNumber(Number(value)) : String(value);
+      return parseNumber(shortNumber(Number(value))) === value ? shortNumber(Number(value)) : local(String(value));
     };
     const input = el('input', {
       type: 'text', 'aria-label': label, class: field.kind === 'text' ? 'name' : 'number',

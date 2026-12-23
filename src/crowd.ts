@@ -1,4 +1,5 @@
 import { count } from './format.js';
+import { t } from './language.js';
 import { center, edge, type Layout } from './layout.js';
 import { PLAYING, QUIT_OTHER, QUIT_WAITING, type Outcomes } from './engine/simulate.js';
 
@@ -221,7 +222,7 @@ export class Crowd {
     this.names.forEach((_, place) => {
       if (!this.quit[place]) return;
       const bottom = this.bottomOf(place);
-      const label = `${count(this.quit[place]!)} quit waiting`;
+      const label = `${count(this.quit[place]!)} ${t('quit waiting', 'desistiram')}`;
       const fits = c.measureText(label).width < layout.column - 6;
       c.fillText(fits ? label : count(this.quit[place]!), center(layout, place), bottom + 14);
     });

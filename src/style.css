@@ -41,6 +41,8 @@ header { background: var(--sky); padding: 14px var(--margin) 14px; }
 #examples { display: flex; flex-wrap: wrap; gap: 4px; }
 #examples button[aria-pressed='true'] { background: var(--ink); color: #fff; }
 .actions { margin-left: auto; display: flex; gap: 4px; }
+.language { display: flex; gap: 4px; }
+.language button[aria-pressed='true'] { background: var(--ink); color: #fff; }
 
 .lead { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr); gap: 16px 48px; min-height: 124px; }
 h1 { margin: 0; font-size: clamp(32px, 4.1vw, 60px); line-height: 1.02; font-weight: 800; letter-spacing: -0.015em; text-wrap: balance; min-height: 2.04em; }
@@ -117,6 +119,8 @@ textarea { width: 100%; margin-top: 14px; padding: 12px; border: 1px solid #aab0
 #tooltip strong { font-size: 17px; }
 
 @media (max-width: 720px) {
+  .bar { position: relative; }
+  .language { position: absolute; top: -4px; right: 0; }
   .bar { margin-bottom: 20px; }
   .actions { margin-left: -12px; }
   #examples { margin-left: -12px; }
